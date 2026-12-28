@@ -1,67 +1,283 @@
 # Job-Hunting Agent
 
-An AI agent that **finds a job opening, drafts an application and tracks it**.
-It is a model, three tools and a loop. The idea came from a student in our course.
+An AI-powered job-hunting assistant built with Python, an LLM,
+and six callable tools.
 
-It never sends anything. You read the draft, fix it, and decide.
+It searches job opportunities, evaluates profile relevance,
+drafts honest application letters, validates them, and saves
+applications locally.
 
-## Files
+**It never submits applications or contacts employers.**
 
-| File | What it is |
+## Architecture
+
+The project follows a tool-calling agent architecture:
+
+User Request
+    |
+    v
+LLM Planner
+    |
+    v
+Read Profile
+    |
+    v
+Search Jobs (maximum 2 searches)
+    |
+    v
+Retrieve Job Details
+    |
+    v
+Evaluate Job Match
+    |
+    v
+Generate Application
+    |
+    v
+Validate Application
+    |
+    v
+Save Draft
+    |
+    v
+Final Report
+
+Python executes the tools. The LLM decides which tool to request.
+
+## Project Structure
+
+| File | Purpose |
 |---|---|
-| `agent.py` | The loop. **Read this first.** |
-| `tools.py` | The three tools: read your profile, search jobs, save a draft. |
-| `profile.md` | Your skills and the job you want. **Edit this one.** |
-| `.env.example` | Template for your secret key. |
+| agent.py | LLM connection, orchestration and tool loop |
+| tools.py | Six tools and their execution logic |
+| profile.md | User education, skills, projects and interests |
+| .env.example | Example API configuration |
+| .env | Private API configuration |
+| pyproject.toml | Project dependencies and metadata |
+| uv.lock | Locked dependency versions |
+| applications/ | Local application drafts and tracker |
 
-## Run it
+## Available Tools
 
-1. Click **Use this template → Create a new repository** (top right) to get your own copy. Make it Public.
-2. Get a free API key at [openrouter.ai/keys](https://openrouter.ai/keys). Groq works too, see `.env.example`.
-3. In a terminal (VS Code: **Terminal → New Terminal**):
-   ```bash
-   git clone https://github.com/YOUR-USERNAME/job-agent.git
-   cd job-agent
-   cp .env.example .env     # Windows PowerShell: copy .env.example .env
-   # open .env and paste your key
-   uv sync                  # creates the environment and installs everything from uv.lock
-   uv run agent.py          # runs the agent
-   ```
-   Need `uv`? Install it from [docs.astral.sh/uv](https://docs.astral.sh/uv/getting-started/installation/).
-   Need `git`? [git-scm.com/downloads](https://git-scm.com/downloads).
+### 1. read_profile
 
-Never put your key in `agent.py` and never commit `.env`. The `.gitignore` already protects you.
+Reads the user's profile.
 
-## Save your change to GitHub
+The agent must call this before searching.
+
+### 2. search_jobs
+
+Searches Himalayas job listings filtered for Pakistan.
+
+Features:
+- Maximum two searches per run.
+- Up to six results per query.
+- Network error handling.
+- Focused keyword searches.
+
+### 3. get_job_details
+
+Retrieves additional information from a Himalayas listing.
+
+It only accepts HTTPS URLs on the Himalayas domain.
+
+Page extraction may be incomplete. The original job
+advertisement must be checked before applying.
+
+### 4. evaluate_job_match
+
+Calculates an explainable heuristic score out of 100.
+
+| Factor | Maximum points |
+|---|---:|
+| Profile skill overlap | 40 |
+| Career interest overlap | 25 |
+| Seniority | 20 |
+| Location evidence | 15 |
+| Total | 100 |
+
+The score is a screening aid, not a hiring probability.
+Keyword overlap does not prove proficiency or eligibility.
+
+### 5. validate_application
+
+Checks:
+- Maximum 150 words.
+- Company name.
+- Exact job title.
+- Potentially unsupported skill claims.
+
+Warnings require human review. The validator is not
+a complete fact checker.
+
+### 6. save_application
+
+Saves a validated letter in applications/ and adds
+a record to tracker.csv.
+
+Features:
+- Duplicate file protection.
+- CSV tracking.
+- Local storage.
+- No automatic submission.
+
+## Setup
+
+### Requirements
+
+- Python
+- Git
+- uv
+- OpenRouter API key
+
+### Clone the repository
 
 ```bash
-git status                       # what did I change?
-git add .
-git commit -m "Use my own profile"
-git push
+git clone https://github.com/FAZII-2/job-hunting-agent.git
+cd job-hunting-agent
 ```
-No terminal available? Open the file on GitHub, click the pencil icon, edit and commit in the browser.
 
-## Stuck on a command?
+### Configure environment
 
-Ask your AI assistant. Tell it your operating system and paste the exact error:
-*"I'm on Windows. Give me the commands to ___ and explain each one."*
+```powershell
+Copy-Item .env.example .env
+```
 
-## Understand it (no coding needed)
+Add your API configuration to `.env`.
 
-Paste `agent.py` into any AI assistant and ask:
-1. "Explain this line by line for a beginner."
-2. "What happens if a tool raises an error?"
-3. "Why is there a `max_steps` limit?"
+Required variables:
 
-## Your Week 1 assignment
+```env
+API_KEY=your_api_key
+BASE_URL=your_api_base_url
+MODEL=your_model_name
+```
 
-Make your own copy, clone it, run it with `uv`, then **change one thing**: put your own skills in `profile.md`, or change the rules in `agent.py`.
-Commit and push it, then submit your repo link in the classroom.
+Keep the instructor's supplied model configuration.
 
-## Good to know
+Never commit `.env` or expose API credentials.
 
-- Jobs come from [Himalayas](https://himalayas.app), filtered to remote jobs open to Pakistan. Living elsewhere? Change `"PK"` in `tools.py`. Always read the full job post before applying.
-- Drafts are saved in `applications/`, which stays on your computer and is not uploaded to GitHub.
-- This repo is public. Keep your phone number, email and address out of `profile.md`.
-- Free keys have daily limits. OpenRouter allows about 50 free requests a day, and one run uses around 5.
+### Install dependencies
+
+```bash
+uv sync
+```
+
+uv reads dependencies from pyproject.toml
+and resolves versions using uv.lock.
+
+### Configure your profile
+
+Edit profile.md.
+
+Include:
+- Education
+- Technical skills
+- Projects
+- Experience
+- Career interests
+- Preferred job types
+
+Only include accurate information.
+
+## Run the Agent
+
+Default execution:
+
+```bash
+uv run agent.py
+```
+
+Custom request:
+
+```bash
+uv run agent.py "Find a Python internship matching my profile."
+```
+
+## Reliability and Efficiency
+
+The agent includes:
+
+- Maximum eight model requests.
+- Maximum six tool executions.
+- Maximum two job searches.
+- Request timeouts.
+- Disabled automatic SDK retries.
+- Tool argument validation.
+- Error handling.
+- Duplicate application protection.
+- Local fallback reporting.
+
+These limits reduce unnecessary API usage but do not
+guarantee that every run completes every stage.
+
+## Application Storage
+
+Generated drafts are stored locally:
+
+```text
+applications/
+    company-job-title.md
+    tracker.csv
+```
+
+The tracker contains:
+
+- Date
+- Company
+- Job title
+- Job URL
+- Application status
+
+Applications are drafts only. Nothing is sent.
+
+## Security
+
+The repository should exclude:
+
+```gitignore
+.env
+.venv/
+__pycache__/
+applications/
+*.pyc
+```
+
+Never publish API keys, passwords, personal contact details
+or private application records.
+
+## Limitations
+
+1. Job availability can change.
+2. Search results may be incomplete.
+3. Webpage extraction can miss important requirements.
+4. Match scoring uses keyword-based heuristics.
+5. Skill matching cannot establish actual proficiency.
+6. The LLM may produce inaccurate statements.
+7. Human review is required before using an application.
+
+## Future Improvements
+
+- Automated unit and integration tests.
+- Better semantic job matching.
+- Structured job-description parsing.
+- Persistent job-search history.
+- More reliable application validation.
+- Human approval before saving.
+- Monitoring and evaluation of agent performance.
+
+## Assignment
+
+This project demonstrates:
+
+- LLM tool calling.
+- Agent orchestration.
+- Python function execution.
+- External API integration.
+- Profile-based decision making.
+- Application generation.
+- Error handling and execution limits.
+
+The final goal is to demonstrate a useful agent that
+uses tools to complete a multi-step task rather than
+only generating a conversational response.

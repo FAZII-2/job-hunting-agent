@@ -1,4 +1,17 @@
+# Environment and secrets
 .env
+.env.*
+
+# Python environment
 .venv/
 __pycache__/
+*.py[cod]
+
+# Local application data
 applications/
+
+# Editor and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
